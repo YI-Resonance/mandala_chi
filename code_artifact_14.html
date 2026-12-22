@@ -1,0 +1,2727 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>我的曼陀羅 - 設計室與星空劇院</title>
+
+<style>
+  :root {
+    --primary-color: #4a6cf7;
+    --primary-hover: #3b5bdb;
+    --primary-soft: #eef2ff;
+    --danger-color: #e03131;
+    --danger-soft: #fff5f5;
+    --border-color: #cbd5e1;
+    --bg-panel: #f8fafc;
+    --card-bg: #ffffff;
+    --text-main: #1e293b;
+    --text-muted: #64748b;
+    --radius-md: 10px;
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.05);
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    height: 100vh;
+    width: 100vw;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans TC", sans-serif;
+    color: var(--text-main);
+    overflow: hidden;
+    background: #eef2f6;
+  }
+
+  /* 自訂捲軸 */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 3px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+  }
+
+  /* 全域通知 Toast */
+  #globalToast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: rgba(15, 23, 42, 0.92);
+    color: #fff;
+    padding: 10px 20px;
+    border-radius: 999px;
+    font-size: 13.5px;
+    font-weight: 500;
+    z-index: 10000;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    backdrop-filter: blur(8px);
+  }
+  #globalToast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* =========================================================
+     模式一：設計室視圖（Editor View）
+  ========================================================= */
+  #editorView {
+    display: flex;
+    width: 100%;
+    height: 100%;
+  }
+
+  #editorView.hidden {
+    display: none !important;
+  }
+
+  #leftPanel {
+    width: 410px;
+    overflow-y: auto;
+    padding: 18px 20px;
+    border-right: 1px solid var(--border-color);
+    background: var(--bg-panel);
+    box-shadow: 2px 0 12px rgba(0,0,0,0.03);
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .panelHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid var(--border-color);
+  }
+
+  .panelHeader h2 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    color: #0f172a;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  #btnResetAll {
+    font-size: 12px;
+    color: var(--text-muted);
+    border-color: var(--border-color);
+    padding: 4px 10px;
+  }
+  #btnResetAll:hover {
+    color: var(--danger-color);
+    border-color: #fecaca;
+    background: var(--danger-soft);
+  }
+
+  .globalControlGroup {
+    background: var(--card-bg);
+    padding: 14px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-color);
+    margin-bottom: 14px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .globalControlGroup label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13.5px;
+    font-weight: 600;
+    margin-bottom: 6px;
+    color: #334155;
+  }
+
+  .inlineRow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  .musicInputRow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .musicInputRow input[type="file"] {
+    flex: 1;
+    min-width: 0;
+    font-size: 12.5px;
+  }
+
+  #removeMusicBtn {
+    white-space: nowrap;
+    color: var(--danger-color);
+    border-color: #fecaca;
+    background: var(--danger-soft);
+    font-weight: 600;
+    padding: 5px 10px;
+  }
+
+  #removeMusicBtn:hover:not(:disabled) {
+    background: #fee2e2;
+    border-color: #fca5a5;
+  }
+
+  #removeMusicBtn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    color: #94a3b8;
+    border-color: #e2e8f0;
+    background: #f8fafc;
+  }
+
+  input[type="text"] {
+    width: 100%;
+    padding: 8px 11px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    font-size: 14px;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+
+  input[type="text"]:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(74, 108, 247, 0.15);
+  }
+
+  input[type="range"] {
+    width: 100%;
+    cursor: pointer;
+    accent-color: var(--primary-color);
+    height: 5px;
+  }
+
+  button {
+    padding: 6px 12px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--text-main);
+    transition: all 0.15s ease;
+  }
+
+  button:hover {
+    background: #f1f5f9;
+    border-color: #94a3b8;
+  }
+
+  button:active {
+    transform: scale(0.97);
+  }
+
+  /* 圖層卡片 */
+  .layerBlock {
+    border: 1px solid var(--border-color);
+    padding: 12px 14px;
+    margin-bottom: 12px;
+    background: var(--card-bg);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+    width: 100%;
+    transition: opacity 0.2s, border-color 0.2s;
+  }
+
+  .layerBlock.layer-hidden {
+    opacity: 0.65;
+    background: #f8fafc;
+  }
+
+  .layerHeader {
+    display: flex;
+    align-items: center;
+    font-weight: 700;
+    font-size: 14px;
+    gap: 8px;
+  }
+
+  .layerHeader .thumb {
+    width: 34px;
+    height: 34px;
+    object-fit: contain;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    background: repeating-conic-gradient(#f1f5f9 0% 25%, #ffffff 0% 50%) 50% / 10px 10px;
+    flex-shrink: 0;
+  }
+
+  .layerActions {
+    margin-left: auto;
+    display: flex;
+    gap: 4px;
+  }
+
+  .layerActions button {
+    padding: 4px 7px;
+    font-size: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .layerActions .toggleVis.hidden-state {
+    color: #94a3b8;
+    background: #f1f5f9;
+  }
+
+  .layerActions .deleteLayer {
+    color: var(--danger-color);
+    border-color: #fecaca;
+  }
+
+  .layerActions .deleteLayer:hover {
+    background: var(--danger-soft);
+  }
+
+  .layerContent {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 12px;
+    row-gap: 10px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #f1f5f9;
+  }
+
+  .layerContent.collapsed {
+    display: none;
+  }
+
+  .layerContent label {
+    grid-column: span 2;
+    margin-bottom: 0;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: #475569;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .layerContent label.checkboxLabel {
+    grid-column: span 1;
+    justify-content: flex-start;
+    gap: 6px;
+    cursor: pointer;
+    user-select: none;
+    font-weight: 600;
+    color: #334155;
+  }
+
+  .layerContent input[type="range"] {
+    grid-column: span 2;
+    margin-top: -4px;
+  }
+
+  .fileUploadRow {
+    grid-column: span 2;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .imgInput {
+    flex: 1;
+    min-width: 0;
+    font-size: 12px;
+  }
+
+  .chooseSymbol {
+    white-space: nowrap;
+    background: var(--primary-soft);
+    color: var(--primary-color);
+    border-color: #c7d2fe;
+    font-weight: 600;
+  }
+
+  .chooseSymbol:hover {
+    background: #dbeafe;
+  }
+
+  .colorRow {
+    grid-column: span 2;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  input[type="color"] {
+    width: 38px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    cursor: pointer;
+    background: none;
+  }
+
+  .colorHex {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    padding: 3px 8px;
+    background: #f1f5f9;
+    border-radius: 5px;
+    border: 1px solid #e2e8f0;
+    color: #334155;
+  }
+
+  #addLayerContainer {
+    margin: 6px 0 14px;
+  }
+
+  #addLayer {
+    width: 100%;
+    padding: 10px 16px;
+    font-size: 14px;
+    font-weight: 700;
+    background: var(--primary-color);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(74, 108, 247, 0.28);
+  }
+
+  #addLayer:hover {
+    background: var(--primary-hover);
+  }
+
+  /* 設計室中間畫布區 */
+  #centerPanel {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+    position: relative;
+    background: radial-gradient(circle at center, #ffffff 0%, #e2e8f0 100%);
+    padding: 20px;
+    transition: background 0.3s ease;
+  }
+
+  #centerPanel.bg-checker {
+    background: repeating-conic-gradient(#e2e8f0 0% 25%, #f8fafc 0% 50%) 50% / 24px 24px;
+  }
+
+  #centerPanel.bg-dark {
+    background: radial-gradient(circle at center, #1e293b 0%, #090d16 100%);
+  }
+
+  #centerPanel:fullscreen {
+    background: #070a12;
+    padding: 0;
+  }
+
+  #previewCanvas {
+    width: min(86%, 86vh);
+    height: min(86%, 86vh);
+    object-fit: contain;
+    will-change: transform;
+    transform-origin: center center;
+    filter: drop-shadow(0 10px 25px rgba(0, 0, 0, 0.08));
+  }
+
+  #centerPanel:fullscreen #previewCanvas {
+    width: 90vmin;
+    height: 90vmin;
+  }
+
+  #topCanvasBar {
+    position: absolute;
+    top: 16px;
+    left: 20px;
+    right: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    pointer-events: none;
+    gap: 12px;
+  }
+
+  #previewBadge {
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(6px);
+    border: 1px solid var(--border-color);
+    color: #334155;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .bgSwitchGroup {
+    pointer-events: auto;
+    display: flex;
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(6px);
+    padding: 3px;
+    border-radius: 999px;
+    border: 1px solid var(--border-color);
+    box-shadow: var(--shadow-sm);
+    gap: 2px;
+  }
+
+  .bgSwitchBtn {
+    border: none;
+    background: transparent;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  .bgSwitchBtn.active {
+    background: var(--primary-color);
+    color: #ffffff;
+  }
+
+  /* 設計室右側工具列 */
+  #rightPanel {
+    width: 146px;
+    min-width: 146px;
+    padding: 16px 10px;
+    border-left: 1px solid var(--border-color);
+    background: var(--bg-panel);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
+    overflow-y: auto;
+    z-index: 10;
+  }
+
+  .toolBtn {
+    width: 112px;
+    height: 112px;
+    padding: 0;
+    flex-shrink: 0;
+    cursor: pointer;
+    border-radius: 16px;
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: transparent;
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    border: none;
+    box-shadow: none;
+    user-select: none;
+    position: relative;
+    overflow: visible;
+  }
+
+  /* 當專屬圖片成功載入時，隱藏內建貼紙 SVG */
+  .toolBtn.has-custom-img .fallback-content {
+    display: none;
+  }
+
+  .fallback-content {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    filter: drop-shadow(0 4px 8px rgba(15, 23, 42, 0.22));
+    transition: filter 0.2s ease;
+  }
+
+  .toolBtn svg.sticker-svg {
+    width: 108px;
+    height: 108px;
+    stroke: none;
+    overflow: visible;
+  }
+
+  .toolBtn:hover {
+    transform: translateY(-3px) scale(1.07) rotate(-2.5deg);
+  }
+
+  .toolBtn:hover .fallback-content {
+    filter: drop-shadow(0 8px 14px rgba(15, 23, 42, 0.3));
+  }
+
+  .toolBtn:active {
+    transform: scale(0.94) rotate(1.5deg);
+  }
+
+  #btnRotate.active .fallback-content {
+    filter: drop-shadow(0 0 12px rgba(247, 37, 133, 0.75));
+    animation: stickerPulse 1.8s infinite ease-in-out;
+  }
+
+  @keyframes stickerPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.06); }
+  }
+
+  #btnDownload.has-custom-img   { background-image: url("buttons/download_normal.png"); }
+  #btnRotate.has-custom-img     { background-image: url("buttons/rotate_normal.png"); }
+  #btnExport.has-custom-img     { background-image: url("buttons/export_normal.png"); }
+  #btnImport.has-custom-img     { background-image: url("buttons/import_normal.png"); }
+  #btnFullscreen.has-custom-img { background-image: url("buttons/fullscreen_normal.png"); }
+  #btnLink.has-custom-img       { background-image: url("buttons/link_normal.png"); }
+
+  /* 符號彈出選單 */
+  #symbolMenu {
+    position: fixed;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    padding: 12px;
+    z-index: 9999;
+    display: grid;
+    grid-template-columns: repeat(4, 58px);
+    gap: 8px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.18);
+    border-radius: 12px;
+  }
+
+  .symbolItem {
+    width: 58px;
+    height: 58px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 4px;
+    background: #f8fafc;
+    transition: all 0.15s;
+  }
+
+  .symbolItem img,
+  .symbolItem svg {
+    width: 36px;
+    height: 36px;
+    object-fit: contain;
+    display: block;
+  }
+
+  .symbolItem span {
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  .symbolItem:hover {
+    transform: scale(1.07);
+    border-color: var(--primary-color);
+    background: var(--primary-soft);
+  }
+
+  /* =========================================================
+     模式二：星空劇院播放室（Theater View）
+  ========================================================= */
+  #theaterView {
+    display: none;
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    background: radial-gradient(ellipse at center, #090d1a 0%, #000000 100%);
+    color: #fff;
+    overflow: hidden;
+    z-index: 100;
+  }
+
+  #theaterView.active {
+    display: block;
+  }
+
+  #starsCanvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  #theaterTopBar {
+    position: fixed;
+    top: 18px;
+    left: 22px;
+    z-index: 25;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: opacity 0.35s ease;
+  }
+
+  .theaterBadgeBtn {
+    background: rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(8px);
+    color: rgba(255, 255, 255, 0.95);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .theaterBadgeBtn:hover {
+    background: rgba(255, 255, 255, 0.22);
+    border-color: rgba(255, 255, 255, 0.45);
+  }
+
+  #theaterStatusToast {
+    font-size: 13px;
+    color: #bae6fd;
+    background: rgba(15, 23, 42, 0.85);
+    backdrop-filter: blur(8px);
+    padding: 7px 15px;
+    border-radius: 999px;
+    border: 1px solid rgba(186, 230, 253, 0.3);
+    opacity: 0;
+    transition: opacity 0.35s ease;
+  }
+
+  #theaterStatusToast.show {
+    opacity: 1;
+  }
+
+  #theaterContainer {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 88vmin;
+    height: 88vmin;
+    transform: translate3d(-50%, -50%, 0);
+    z-index: 10;
+  }
+
+  #theaterAura {
+    position: absolute;
+    inset: 4%;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(99, 102, 241, 0.25) 0%, rgba(56, 189, 248, 0.08) 55%, transparent 72%);
+    pointer-events: none;
+    z-index: 2;
+    transform: scale(1);
+    transition: transform 0.1s linear;
+  }
+
+  #theaterMandalaImg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    transform-origin: center center;
+    transform: translate3d(0, 0, 0) rotate(0deg);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    will-change: transform;
+    z-index: 5;
+    transition: opacity 0.5s ease;
+    opacity: 1;
+    filter: drop-shadow(0 0 24px rgba(255, 255, 255, 0.15));
+  }
+
+  .fade-out { opacity: 0 !important; }
+
+  #theaterParticleCanvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 11;
+  }
+
+  #theaterControls {
+    position: fixed;
+    right: 20px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: 94vh;
+    justify-content: center;
+    z-index: 20;
+    transition: opacity 0.35s ease;
+  }
+
+  #theaterControls.auto-hidden,
+  #theaterTopBar.auto-hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .theaterToolBtn {
+    width: min(86px, 12vh);
+    height: min(86px, 12vh);
+    padding: 0;
+    flex-shrink: 0;
+    cursor: pointer;
+    border-radius: 16px;
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.2s ease;
+    background-color: transparent;
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+    position: relative;
+    overflow: visible;
+  }
+
+  .theaterToolBtn.has-custom-img .fallback-content {
+    display: none;
+  }
+
+  .theaterToolBtn .fallback-content {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.78));
+  }
+
+  .theaterToolBtn svg.sticker-svg {
+    width: 100%;
+    height: 100%;
+    stroke: none;
+    overflow: visible;
+  }
+
+  .theaterToolBtn:hover {
+    transform: scale(1.09) rotate(-3deg);
+  }
+
+  .theaterToolBtn:active {
+    transform: scale(0.94) rotate(2deg);
+  }
+
+  #tBtnStart.active .fallback-content {
+    filter: drop-shadow(0 0 14px rgba(0, 229, 255, 0.85));
+  }
+
+  #tBtnParticles.active .fallback-content {
+    filter: drop-shadow(0 0 12px rgba(255, 209, 102, 0.85));
+  }
+
+  #tBtnImage.has-custom-img     { background-image: url("buttons/IMG_.png"); }
+  #tBtnMusic.has-custom-img     { background-image: url("buttons/MUSIC.png"); }
+  #tBtnStart.has-custom-img     { background-image: url("buttons/START_.png"); }
+  #tBtnParticles.has-custom-img { background-image: url("buttons/PARTICLES.png"); }
+  #tBtnFull.has-custom-img      { background-image: url("buttons/FULL_.png"); }
+  #tBtnDirection.has-custom-img { background-image: url("buttons/DIR.png"); }
+
+  /* 鼠標懸停中英文雙語功能覆蓋層（與按鈕同位置，移除黃色外框並防止文字超出） */
+  .bilingualTooltip {
+    position: absolute;
+    inset: 2px;
+    background: rgba(15, 23, 42, 0.88);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    color: #ffffff;
+    padding: 4px 6px;
+    border-radius: 14px;
+    border: none;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transform: scale(0.94);
+    transition: opacity 0.18s ease, transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), visibility 0.18s;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    overflow: hidden;
+    word-break: break-word;
+  }
+
+  .bilingualTooltip .tt-zh {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    color: #ffffff;
+    line-height: 1.25;
+    margin-bottom: 3px;
+  }
+
+  .bilingualTooltip .tt-en {
+    display: block;
+    font-size: 9.5px;
+    font-weight: 600;
+    color: #93c5fd;
+    letter-spacing: 0.1px;
+    line-height: 1.2;
+  }
+
+  .toolBtn:hover .bilingualTooltip,
+  .theaterToolBtn:hover .bilingualTooltip {
+    opacity: 1;
+    visibility: visible;
+    transform: scale(1);
+  }
+
+  /* 響應式適配小螢幕 */
+  @media (max-width: 900px) {
+    #editorView {
+      flex-direction: column;
+    }
+    #leftPanel {
+      width: 100%;
+      height: 45%;
+      border-right: none;
+      border-bottom: 1px solid var(--border-color);
+    }
+    #rightPanel {
+      width: 100%;
+      height: auto;
+      flex-direction: row;
+      padding: 8px 12px;
+      border-left: none;
+      border-top: 1px solid var(--border-color);
+    }
+    .toolBtn {
+      width: auto;
+      height: 64px;
+      min-height: 64px;
+      padding: 2px;
+      flex: 1;
+    }
+    .toolBtn svg.sticker-svg {
+      width: 58px;
+      height: 58px;
+    }
+  }
+</style>
+</head>
+
+<body>
+
+<div id="globalToast"></div>
+
+<!-- =========================================================
+     模式一：設計室（Editor View）
+========================================================= -->
+<div id="editorView">
+  <div id="leftPanel">
+    <div class="panelHeader">
+      <h2>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4a6cf7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/>
+        </svg>
+        曼陀羅設計室
+      </h2>
+      <button type="button" id="btnResetAll" title="清除所有圖層並恢復預設">重置畫布</button>
+    </div>
+
+    <div class="globalControlGroup">
+      <label for="mandalaName">中心文字名稱：</label>
+      <input type="text" id="mandalaName" placeholder="輸入中心靜心文字（可留空）..." style="margin-bottom:12px;">
+
+      <label for="repeatCount">
+        <span>對稱重複次數：</span>
+        <span id="repeatCountValue" style="color:var(--primary-color); font-weight:bold;">8</span>
+      </label>
+      <input type="range" id="repeatCount" min="2" max="36" value="8">
+
+      <div class="inlineRow" style="justify-content: space-between; padding-top: 8px; border-top: 1px solid #f1f5f9;">
+        <span style="font-size: 13px; font-weight: 600; color: #334155;">外框與中心線顏色：</span>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <input type="color" id="frameColorInput" value="#1e293b">
+          <span class="colorHex" id="frameColorHex">#1E293B</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="layers"></div>
+
+    <div id="addLayerContainer">
+      <button type="button" id="addLayer">+ 新增圖層</button>
+    </div>
+
+    <div class="globalControlGroup">
+      <label for="musicInput">背景音樂（支援帶入星空劇院）：</label>
+      <div class="musicInputRow">
+        <input type="file" id="musicInput" accept="audio/*">
+        <button type="button" id="removeMusicBtn" disabled title="移除已載入的音樂">移除</button>
+      </div>
+      <div id="musicStatus" style="font-size:12px; color:var(--text-muted); margin-top:6px;">尚未載入音樂</div>
+    </div>
+  </div>
+
+  <div id="centerPanel">
+    <div id="topCanvasBar">
+      <div id="previewBadge">設計預覽模式 · 自動儲存已啟用</div>
+      <div class="bgSwitchGroup" title="切換預覽畫布背景">
+        <button type="button" class="bgSwitchBtn active" data-bg="light">柔光白</button>
+        <button type="button" class="bgSwitchBtn" data-bg="checker">透明格</button>
+        <button type="button" class="bgSwitchBtn" data-bg="dark">暗夜黑</button>
+      </div>
+    </div>
+    <canvas id="previewCanvas" width="1200" height="1200"></canvas>
+  </div>
+
+  <div id="rightPanel">
+    <!-- 1. 下載高清 PNG 貼紙按鈕（戴珍珠耳環的少女畫框） -->
+    <div class="toolBtn" id="btnDownload" data-zh="下載高清圖片" data-en="Download HD PNG">
+      <div class="fallback-content">
+        <svg class="sticker-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+          <g stroke="#ffffff" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" fill="#ffffff">
+            <rect x="30" y="14" width="66" height="82" rx="6"/>
+            <path d="M 16 108 L 28 74 L 46 82 L 42 108 Z"/>
+          </g>
+          <rect x="30" y="14" width="66" height="82" rx="6" fill="#9c6644" stroke="#111111" stroke-width="4"/>
+          <rect x="38" y="22" width="50" height="66" rx="2" fill="#0d1b2a" stroke="#e6ccb2" stroke-width="2.5"/>
+          <path d="M 52 36 Q 66 26 78 38 L 84 68 L 68 62 Z" fill="#0077b6" stroke="#111111" stroke-width="2"/>
+          <path d="M 52 36 Q 48 46 52 58 Q 62 64 68 54 Q 68 40 52 36 Z" fill="#ffedd8" stroke="#111111" stroke-width="2"/>
+          <path d="M 50 38 Q 62 30 74 36 Q 66 44 52 44 Z" fill="#ffd166" stroke="#111111" stroke-width="2"/>
+          <circle cx="52" cy="48" r="1.8" fill="#111111"/>
+          <circle cx="67" cy="57" r="3" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+          <path d="M 46 88 L 56 64 L 74 68 L 80 88 Z" fill="#b08968" stroke="#111111" stroke-width="2"/>
+          <path d="M 16 108 L 26 76 Q 32 70 38 76 L 44 82 Q 48 88 40 94 L 36 108 Z" fill="#f4cbb2" stroke="#111111" stroke-width="3.5" stroke-linejoin="round"/>
+          <rect x="31" y="77" width="8" height="7" rx="3" fill="#ffedd8" stroke="#111111" stroke-width="2"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- 2. 試驗旋轉貼紙按鈕（七彩摩天輪） -->
+    <div class="toolBtn" id="btnRotate" data-zh="試驗旋轉預覽" data-en="Preview Rotation">
+      <div class="fallback-content">
+        <svg class="sticker-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+          <g stroke="#ffffff" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" fill="#ffffff">
+            <circle cx="60" cy="52" r="34"/>
+            <rect x="30" y="94" width="60" height="14" rx="4"/>
+          </g>
+          <circle cx="60" cy="52" r="33" fill="none" stroke="#111111" stroke-width="4.5"/>
+          <circle cx="60" cy="52" r="22" fill="none" stroke="#111111" stroke-width="2.5"/>
+          <line x1="60" y1="19" x2="60" y2="85" stroke="#111111" stroke-width="2.5"/>
+          <line x1="27" y1="52" x2="93" y2="52" stroke="#111111" stroke-width="2.5"/>
+          <line x1="37" y1="29" x2="83" y2="75" stroke="#111111" stroke-width="2.5"/>
+          <line x1="83" y1="29" x2="37" y2="75" stroke="#111111" stroke-width="2.5"/>
+          <rect x="54" y="13" width="12" height="10" rx="3" fill="#f77f00" stroke="#111111" stroke-width="2"/>
+          <rect x="85" y="47" width="12" height="10" rx="3" fill="#00bbf9" stroke="#111111" stroke-width="2"/>
+          <rect x="23" y="47" width="12" height="10" rx="3" fill="#f72585" stroke="#111111" stroke-width="2"/>
+          <rect x="76" y="24" width="11" height="9" rx="3" fill="#00f5d4" stroke="#111111" stroke-width="2"/>
+          <rect x="33" y="24" width="11" height="9" rx="3" fill="#ffd166" stroke="#111111" stroke-width="2"/>
+          <rect x="76" y="70" width="11" height="9" rx="3" fill="#9b5de5" stroke="#111111" stroke-width="2"/>
+          <rect x="33" y="70" width="11" height="9" rx="3" fill="#ef476f" stroke="#111111" stroke-width="2"/>
+          <polyline points="42,94 60,52 78,94" fill="none" stroke="#f77f00" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="42,94 60,52 78,94" fill="none" stroke="#111111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="60" cy="52" r="5" fill="#ef476f" stroke="#111111" stroke-width="2"/>
+          <rect x="30" y="94" width="60" height="13" rx="4" fill="#f77f00" stroke="#111111" stroke-width="3.5"/>
+          <circle cx="44" cy="107" r="4" fill="#111111"/>
+          <circle cx="76" cy="107" r="4" fill="#111111"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- 3. 匯出設定貼紙按鈕（裝滿柑橘金幣的紅木寶箱） -->
+    <div class="toolBtn" id="btnExport" data-zh="匯出設定檔" data-en="Export JSON">
+      <div class="fallback-content">
+        <svg class="sticker-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+          <g stroke="#ffffff" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" fill="#ffffff">
+            <path d="M 24 44 L 38 18 L 94 24 L 96 52 L 92 98 L 22 92 Z"/>
+          </g>
+          <path d="M 28 46 L 38 18 L 92 24 L 94 52 Z" fill="#d64045" stroke="#111111" stroke-width="4" stroke-linejoin="round"/>
+          <path d="M 33 44 L 41 25 L 86 30 L 87 49 Z" fill="#0d3b66" stroke="#111111" stroke-width="2.5"/>
+          <circle cx="46" cy="48" r="9" fill="#ffd166" stroke="#111111" stroke-width="2.5"/>
+          <circle cx="62" cy="46" r="11" fill="#f77f00" stroke="#111111" stroke-width="2.5"/>
+          <circle cx="78" cy="49" r="9" fill="#00bbf9" stroke="#111111" stroke-width="2.5"/>
+          <circle cx="54" cy="52" r="8" fill="#00f5d4" stroke="#111111" stroke-width="2"/>
+          <path d="M 22 52 L 94 56 L 90 98 L 22 92 Z" fill="#e63946" stroke="#111111" stroke-width="4" stroke-linejoin="round"/>
+          <line x1="40" y1="53" x2="39" y2="93" stroke="#00bbf9" stroke-width="6"/>
+          <line x1="76" y1="55" x2="74" y2="96" stroke="#00bbf9" stroke-width="6"/>
+          <rect x="20" y="50" width="76" height="8" rx="3" fill="#ffd166" stroke="#111111" stroke-width="3"/>
+          <rect x="52" y="48" width="12" height="16" rx="4" fill="#ffd166" stroke="#111111" stroke-width="3"/>
+          <circle cx="58" cy="55" r="2.2" fill="#111111"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- 4. 匯入設定貼紙按鈕（金色鑰匙開啟銀灰掛鎖） -->
+    <div class="toolBtn" id="btnImport" data-zh="匯入設定檔" data-en="Import JSON">
+      <div class="fallback-content">
+        <svg class="sticker-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+          <g stroke="#ffffff" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" fill="#ffffff">
+            <path d="M 56 46 L 56 28 A 18 18 0 0 1 92 28 L 92 38"/>
+            <rect x="42" y="46" width="54" height="54" rx="10"/>
+            <circle cx="26" cy="70" r="14"/>
+          </g>
+          <path d="M 56 48 L 56 28 A 17 17 0 0 1 90 28 L 90 36" fill="none" stroke="#111111" stroke-width="10" stroke-linecap="round"/>
+          <path d="M 56 44 L 56 28 A 17 17 0 0 1 82 14" fill="none" stroke="#cbd5e1" stroke-width="2.5" stroke-linecap="round"/>
+          <rect x="42" y="46" width="54" height="54" rx="10" fill="#cbd5e1" stroke="#111111" stroke-width="4.5"/>
+          <path d="M 65 66 A 6 6 0 1 1 73 66 L 75 84 L 63 84 Z" fill="#111111"/>
+          <rect x="34" y="66" width="34" height="9" rx="3" fill="#ffd166" stroke="#111111" stroke-width="3.5"/>
+          <circle cx="26" cy="70.5" r="14" fill="#ffd166" stroke="#111111" stroke-width="4"/>
+          <circle cx="22" cy="70.5" r="4.5" fill="#ffffff" stroke="#111111" stroke-width="2.5"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- 5. 預覽全螢幕貼紙按鈕（復古銀河電視機） -->
+    <div class="toolBtn" id="btnFullscreen" data-zh="預覽全螢幕" data-en="Fullscreen View">
+      <div class="fallback-content">
+        <svg class="sticker-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+          <g stroke="#ffffff" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" fill="#ffffff">
+            <polyline points="44,14 60,30 76,14"/>
+            <rect x="16" y="30" width="88" height="68" rx="12"/>
+          </g>
+          <polyline points="44,14 60,30 76,14" fill="none" stroke="#111111" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="16" y="30" width="88" height="68" rx="12" fill="#0096c7" stroke="#111111" stroke-width="4.5"/>
+          <rect x="24" y="38" width="54" height="52" rx="8" fill="#0b132b" stroke="#cbd5e1" stroke-width="3"/>
+          <ellipse cx="51" cy="64" rx="22" ry="11" transform="rotate(-28 51 64)" fill="none" stroke="#00bbf9" stroke-width="4"/>
+          <ellipse cx="51" cy="64" rx="14" ry="7" transform="rotate(-28 51 64)" fill="none" stroke="#f72585" stroke-width="3.5"/>
+          <ellipse cx="51" cy="64" rx="7" ry="3.5" transform="rotate(-28 51 64)" fill="#ffd166"/>
+          <circle cx="33" cy="47" r="2.5" fill="#00f5d4"/>
+          <circle cx="68" cy="79" r="2.5" fill="#ef476f"/>
+          <rect x="82" y="38" width="15" height="52" rx="4" fill="#e2e8f0" stroke="#111111" stroke-width="2.5"/>
+          <circle cx="89.5" cy="47" r="4.5" fill="#94a3b8" stroke="#111111" stroke-width="2"/>
+          <circle cx="89.5" cy="60" r="4.5" fill="#94a3b8" stroke="#111111" stroke-width="2"/>
+          <line x1="85" y1="70" x2="94" y2="70" stroke="#111111" stroke-width="2"/>
+          <line x1="85" y1="75" x2="94" y2="75" stroke="#111111" stroke-width="2"/>
+          <line x1="85" y1="80" x2="94" y2="80" stroke="#111111" stroke-width="2"/>
+          <line x1="85" y1="85" x2="94" y2="85" stroke="#111111" stroke-width="2"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- 6. 前往星空劇院貼紙按鈕 -->
+    <div class="toolBtn" id="btnLink" data-zh="前往星空劇院" data-en="Star Theater">
+      <div class="fallback-content">
+        <svg class="sticker-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="theaterBadgeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#f72585"/><stop offset="50%" stop-color="#7209b7"/><stop offset="100%" stop-color="#3a0ca3"/>
+            </linearGradient>
+          </defs>
+          <g stroke="#ffffff" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" fill="#ffffff">
+            <polygon points="60,14 73,42 104,46 81,67 87,98 60,83 33,98 39,67 16,46 47,42"/>
+          </g>
+          <polygon points="60,14 73,42 104,46 81,67 87,98 60,83 33,98 39,67 16,46 47,42" fill="url(#theaterBadgeGrad)" stroke="#111111" stroke-width="4.5" stroke-linejoin="round"/>
+          <circle cx="60" cy="56" r="18" fill="#ffd166" stroke="#111111" stroke-width="3.5"/>
+          <polygon points="55,48 70,56 55,64" fill="#111111"/>
+        </svg>
+      </div>
+    </div>
+
+    <input type="file" id="importFile" accept="application/json" style="display:none;">
+  </div>
+</div>
+
+<!-- =========================================================
+     模式二：星空劇院播放室（Theater View）
+========================================================= -->
+<div id="theaterView">
+  <canvas id="starsCanvas"></canvas>
+
+  <div id="theaterTopBar">
+    <button type="button" class="theaterBadgeBtn" id="btnBackToEditor">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
+      </svg>
+      返回設計室
+    </button>
+    <div id="theaterStatusToast"></div>
+  </div>
+
+  <div id="theaterContainer">
+    <div id="theaterAura"></div>
+    <img id="theaterMandalaImg" alt="曼陀羅作品">
+    <canvas id="theaterParticleCanvas" width="600" height="600"></canvas>
+  </div>
+
+  <div id="theaterControls">
+    <!-- 1. 更換曼陀羅圖片貼紙按鈕（雪山湖泊＋紅色上傳箭頭） -->
+    <div id="tBtnImage" class="theaterToolBtn" data-zh="更換曼陀羅圖片" data-en="Change Image">
+      <div class="fallback-content">
+        <svg class="sticker-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+          <g stroke="#ffffff" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" fill="#ffffff">
+            <path d="M 18 72 Q 16 44 38 36 Q 48 16 74 24 Q 98 28 102 56 Q 108 82 84 88 L 36 88 Q 16 86 18 72 Z"/>
+            <path d="M 60 62 L 60 106"/>
+          </g>
+          <path d="M 18 72 Q 16 44 38 36 Q 48 16 74 24 Q 98 28 102 56 Q 108 82 84 88 L 36 88 Q 16 86 18 72 Z" fill="#e0fbfc" stroke="#111111" stroke-width="4"/>
+          <circle cx="48" cy="36" r="10" fill="#48cae4"/>
+          <polygon points="24,72 48,40 68,68 82,46 100,72" fill="#0077b6" stroke="#111111" stroke-width="2.5" stroke-linejoin="round"/>
+          <polygon points="48,40 41,51 48,49 54,52" fill="#ffffff"/>
+          <polygon points="82,46 76,55 82,53 88,56" fill="#ffffff"/>
+          <path d="M 20 72 Q 60 62 100 72 L 92 86 L 28 86 Z" fill="#8ac926" stroke="#111111" stroke-width="2.5"/>
+          <polygon points="26,76 32,44 38,76" fill="#1b4332" stroke="#111111" stroke-width="2"/>
+          <ellipse cx="90" cy="58" rx="7" ry="12" fill="#52b788" stroke="#111111" stroke-width="2"/>
+          <path d="M 54 106 L 54 80 L 45 80 L 60 60 L 75 80 L 66 80 L 66 106 Z" fill="#e63946" stroke="#ffffff" stroke-width="5" stroke-linejoin="round"/>
+          <path d="M 54 106 L 54 80 L 45 80 L 60 60 L 75 80 L 66 80 L 66 106 Z" fill="#e63946" stroke="#111111" stroke-width="2.5" stroke-linejoin="round"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- 2. 更換背景音樂貼紙按鈕（電光藍唱盤機＋彩虹光環＋大音符） -->
+    <div id="tBtnMusic" class="theaterToolBtn" data-zh="更換背景音樂" data-en="Change Music">
+      <div class="fallback-content">
+        <svg class="sticker-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+          <g stroke="#ffffff" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" fill="#ffffff">
+            <path d="M 18 68 L 18 28 L 46 20 L 46 60"/>
+            <circle cx="74" cy="44" r="26"/>
+            <rect x="34" y="64" width="68" height="36" rx="8"/>
+          </g>
+          <circle cx="74" cy="44" r="26" fill="none" stroke="#00bbf9" stroke-width="4.5"/>
+          <circle cx="74" cy="44" r="19" fill="none" stroke="#f72585" stroke-width="4"/>
+          <circle cx="74" cy="44" r="11" fill="#ffd166"/>
+          <path d="M 22 68 L 22 28 L 48 20 L 48 58 L 42 58 L 42 32 L 28 36 L 28 68 Z" fill="#111111" stroke="#111111" stroke-width="2"/>
+          <ellipse cx="18" cy="69" rx="8" ry="6" transform="rotate(-20 18 69)" fill="#111111"/>
+          <ellipse cx="38" cy="60" rx="8" ry="6" transform="rotate(-20 38 60)" fill="#111111"/>
+          <rect x="34" y="66" width="68" height="34" rx="7" fill="#00a8e8" stroke="#111111" stroke-width="4"/>
+          <ellipse cx="68" cy="65" rx="24" ry="7" fill="#111111" stroke="#00bbf9" stroke-width="2"/>
+          <rect x="46" y="73" width="44" height="10" rx="3" fill="#f72585" stroke="#111111" stroke-width="2.5"/>
+          <circle cx="44" cy="91" r="5" fill="#f72585" stroke="#111111" stroke-width="2.5"/>
+          <circle cx="92" cy="91" r="5" fill="#f72585" stroke="#111111" stroke-width="2.5"/>
+          <rect x="61" y="86" width="14" height="9" rx="2" fill="#111111"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- 3. 啟動 / 暫停旋轉貼紙按鈕（七彩摩天輪播放鍵） -->
+    <div id="tBtnStart" class="theaterToolBtn" data-zh="啟動 / 暫停旋轉" data-en="Play / Pause">
+      <div class="fallback-content" id="tStartStickerWrap"></div>
+    </div>
+
+    <!-- 4. 文字粒子特效貼紙按鈕（雪松流星雨日出夜空） -->
+    <div id="tBtnParticles" class="theaterToolBtn active" data-zh="光塵粒子特效" data-en="Star Particles">
+      <div class="fallback-content">
+        <svg class="sticker-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="meteorSky" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#0b132b"/><stop offset="55%" stop-color="#3a506b"/><stop offset="85%" stop-color="#f4a261"/><stop offset="100%" stop-color="#ffd166"/>
+            </linearGradient>
+          </defs>
+          <g stroke="#ffffff" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" fill="#ffffff">
+            <rect x="14" y="22" width="92" height="76" rx="24"/>
+          </g>
+          <rect x="14" y="22" width="92" height="76" rx="24" fill="url(#meteorSky)" stroke="#111111" stroke-width="4"/>
+          <circle cx="62" cy="84" r="14" fill="#fff3b0"/>
+          <line x1="78" y1="32" x2="54" y2="62" stroke="#00f5d4" stroke-width="3.5" stroke-linecap="round"/>
+          <line x1="60" y1="30" x2="40" y2="54" stroke="#bae6fd" stroke-width="3" stroke-linecap="round"/>
+          <line x1="90" y1="42" x2="70" y2="68" stroke="#ffd166" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="36" cy="36" r="2" fill="#ffffff"/>
+          <circle cx="84" cy="34" r="2" fill="#ffffff"/>
+          <polygon points="18,88 42,72 62,86 84,74 102,88" fill="#1d3557"/>
+          <polygon points="24,92 31,48 38,92" fill="#081c15"/>
+          <polygon points="84,92 90,62 96,92" fill="#081c15"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- 5. 全螢幕沉浸模式貼紙按鈕（復古銀河電視機） -->
+    <div id="tBtnFull" class="theaterToolBtn" data-zh="全螢幕沉浸模式" data-en="Fullscreen Mode">
+      <div class="fallback-content">
+        <svg class="sticker-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+          <g stroke="#ffffff" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" fill="#ffffff">
+            <polyline points="44,14 60,30 76,14"/>
+            <rect x="16" y="30" width="88" height="68" rx="12"/>
+          </g>
+          <polyline points="44,14 60,30 76,14" fill="none" stroke="#111111" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="16" y="30" width="88" height="68" rx="12" fill="#0096c7" stroke="#111111" stroke-width="4.5"/>
+          <rect x="24" y="38" width="54" height="52" rx="8" fill="#0b132b" stroke="#cbd5e1" stroke-width="3"/>
+          <ellipse cx="51" cy="64" rx="22" ry="11" transform="rotate(-28 51 64)" fill="none" stroke="#00bbf9" stroke-width="4"/>
+          <ellipse cx="51" cy="64" rx="14" ry="7" transform="rotate(-28 51 64)" fill="none" stroke="#f72585" stroke-width="3.5"/>
+          <ellipse cx="51" cy="64" rx="7" ry="3.5" transform="rotate(-28 51 64)" fill="#ffd166"/>
+          <rect x="82" y="38" width="15" height="52" rx="4" fill="#e2e8f0" stroke="#111111" stroke-width="2.5"/>
+          <circle cx="89.5" cy="47" r="4.5" fill="#94a3b8" stroke="#111111" stroke-width="2"/>
+          <circle cx="89.5" cy="60" r="4.5" fill="#94a3b8" stroke="#111111" stroke-width="2"/>
+          <line x1="85" y1="72" x2="94" y2="72" stroke="#111111" stroke-width="2"/>
+          <line x1="85" y1="78" x2="94" y2="78" stroke="#111111" stroke-width="2"/>
+          <line x1="85" y1="84" x2="94" y2="84" stroke="#111111" stroke-width="2"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- 6. 順 / 逆時針旋轉貼紙按鈕（黑膠雙向唱盤貼紙） -->
+    <div id="tBtnDirection" class="theaterToolBtn" data-zh="順時針旋轉 (點擊切換)" data-en="Clockwise (CW ↻)">
+      <div class="fallback-content" id="tDirStickerWrap"></div>
+    </div>
+  </div>
+
+  <input type="file" id="tMandalaInput" accept="image/*" style="display:none;">
+  <input type="file" id="tMusicInput"   accept="audio/*" style="display:none;">
+</div>
+
+<audio id="bgm" loop></audio>
+
+<script>
+(function() {
+  "use strict";
+
+  const STORAGE_KEY = "mandala_studio_autosave_v2";
+  const LOGICAL_SIZE = 3000;
+  const PREVIEW_SIZE = 1200;
+  const EXPORT_SIZE  = 3000;
+
+  const CENTER = LOGICAL_SIZE / 2;
+  const OUTER_RADIUS = 1480;
+  const INNER_RADIUS = 240;
+  const PARTICLE_COUNT = 22;
+
+  const editorView = document.getElementById("editorView");
+  const theaterView = document.getElementById("theaterView");
+  const globalToast = document.getElementById("globalToast");
+
+  const layers = [];
+  const layerContainer = document.getElementById("layers");
+  const previewCanvas = document.getElementById("previewCanvas");
+  const previewCtx = previewCanvas.getContext("2d", { alpha: true });
+
+  const centerPanel = document.getElementById("centerPanel");
+  const mandalaNameInput = document.getElementById("mandalaName");
+  const repeatCountInput = document.getElementById("repeatCount");
+  const repeatCountValue = document.getElementById("repeatCountValue");
+  const frameColorInput = document.getElementById("frameColorInput");
+  const frameColorHex = document.getElementById("frameColorHex");
+
+  let renderPending = false;
+  let saveTimer = null;
+  let editorAnimating = false;
+  let editorRotationDeg = 0;
+  let editorLastTime = null;
+  let globalToastTimer = null;
+
+  function showToast(msg) {
+    globalToast.textContent = msg;
+    globalToast.classList.add("show");
+    clearTimeout(globalToastTimer);
+    globalToastTimer = setTimeout(() => {
+      globalToast.classList.remove("show");
+    }, 3000);
+  }
+
+  function svgToDataUri(svgStr) {
+    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgStr);
+  }
+
+  /* 自動偵測並啟用本地專屬圖片按鈕（僅載入主圖，已移除 _H 懸停切換圖） */
+  const CUSTOM_BUTTON_IMAGES = [
+    { id: "btnDownload",   normal: "buttons/download_normal.png" },
+    { id: "btnRotate",     normal: "buttons/rotate_normal.png" },
+    { id: "btnExport",     normal: "buttons/export_normal.png" },
+    { id: "btnImport",     normal: "buttons/import_normal.png" },
+    { id: "btnFullscreen", normal: "buttons/fullscreen_normal.png" },
+    { id: "btnLink",       normal: "buttons/link_normal.png" },
+    { id: "tBtnImage",     normal: "buttons/IMG_.png" },
+    { id: "tBtnMusic",     normal: "buttons/MUSIC.png" },
+    { id: "tBtnStart",     normal: "buttons/START_.png" },
+    { id: "tBtnParticles", normal: "buttons/PARTICLES.png" },
+    { id: "tBtnFull",      normal: "buttons/FULL_.png" },
+    { id: "tBtnDirection", normal: "buttons/DIR.png" }
+  ];
+
+  CUSTOM_BUTTON_IMAGES.forEach(item => {
+    const el = document.getElementById(item.id);
+    if (!el) return;
+    const probe = new Image();
+    probe.onload = () => {
+      el.classList.add("has-custom-img");
+    };
+    probe.src = item.normal;
+  });
+
+  /* 為所有工具按鈕注入與按鈕同位置的鼠標懸停中英文雙語覆蓋層 */
+  function initBilingualTooltips() {
+    document.querySelectorAll(".toolBtn, .theaterToolBtn").forEach(btn => {
+      const zh = btn.dataset.zh;
+      const en = btn.dataset.en;
+      if (!zh && !en) return;
+
+      let tip = btn.querySelector(".bilingualTooltip");
+      if (!tip) {
+        tip = document.createElement("div");
+        tip.className = "bilingualTooltip";
+        btn.appendChild(tip);
+      }
+      tip.innerHTML = `<span class="tt-zh">${zh || ""}</span><span class="tt-en">${en || ""}</span>`;
+    });
+  }
+
+  initBilingualTooltips();
+
+  /* 純幾何與基礎圖形符號庫（直接內嵌高清 SVG，零外部檔案依賴，100% 清晰顯示） */
+  const BUILTIN_SYMBOLS = [
+    {
+      name: "五角星",
+      svg: `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200"><polygon points="100,16 125,72 186,78 140,118 153,178 100,147 47,178 60,118 14,78 75,72" fill="#f59e0b" fill-opacity="0.22" stroke="#1e293b" stroke-width="7" stroke-linejoin="round"/></svg>`
+    },
+    {
+      name: "六瓣花",
+      svg: `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200"><g fill="#ec4899" fill-opacity="0.18" stroke="#1e293b" stroke-width="6"><ellipse cx="100" cy="54" rx="18" ry="36"/><ellipse cx="100" cy="146" rx="18" ry="36"/><ellipse cx="100" cy="54" rx="18" ry="36" transform="rotate(60 100 100)"/><ellipse cx="100" cy="146" rx="18" ry="36" transform="rotate(60 100 100)"/><ellipse cx="100" cy="54" rx="18" ry="36" transform="rotate(120 100 100)"/><ellipse cx="100" cy="146" rx="18" ry="36" transform="rotate(120 100 100)"/></g><circle cx="100" cy="100" r="16" fill="#ffd166" stroke="#1e293b" stroke-width="6"/></svg>`
+    },
+    {
+      name: "愛心",
+      svg: `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200"><path d="M100 172 C100 172 24 122 24 68 C24 42 44 24 68 24 C84 24 96 34 100 44 C104 34 116 24 132 24 C156 24 176 42 176 68 C176 122 100 172 100 172 Z" fill="#ef4444" fill-opacity="0.2" stroke="#1e293b" stroke-width="7" stroke-linejoin="round"/></svg>`
+    },
+    {
+      name: "圓環",
+      svg: `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200"><circle cx="100" cy="100" r="78" fill="none" stroke="#1e293b" stroke-width="8"/></svg>`
+    },
+    {
+      name: "菱形",
+      svg: `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200"><polygon points="100,18 182,100 100,182 18,100" fill="#4a6cf7" fill-opacity="0.18" stroke="#1e293b" stroke-width="7" stroke-linejoin="round"/></svg>`
+    },
+    {
+      name: "三角形",
+      svg: `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200"><polygon points="100,22 180,168 20,168" fill="#00bbf9" fill-opacity="0.18" stroke="#1e293b" stroke-width="7" stroke-linejoin="round"/></svg>`
+    },
+    {
+      name: "六邊形",
+      svg: `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200"><polygon points="100,18 172,59 172,141 100,182 28,141 28,59" fill="#10b981" fill-opacity="0.18" stroke="#1e293b" stroke-width="7" stroke-linejoin="round"/></svg>`
+    },
+    {
+      name: "八芒星",
+      svg: `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200"><polygon points="100,12 122,78 188,100 122,122 100,188 78,122 12,100 78,78" fill="#f59e0b" fill-opacity="0.22" stroke="#1e293b" stroke-width="6" stroke-linejoin="round"/><circle cx="100" cy="100" r="14" fill="#1e293b"/></svg>`
+    },
+    {
+      name: "雙同心圓",
+      svg: `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200"><circle cx="100" cy="100" r="80" fill="none" stroke="#1e293b" stroke-width="7"/><circle cx="100" cy="100" r="44" fill="none" stroke="#1e293b" stroke-width="7"/></svg>`
+    },
+    {
+      name: "方格框",
+      svg: `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200"><rect x="30" y="30" width="140" height="140" rx="12" fill="none" stroke="#1e293b" stroke-width="7"/><rect x="65" y="65" width="70" height="70" rx="6" fill="#ec4899" fill-opacity="0.18" stroke="#1e293b" stroke-width="5"/></svg>`
+    },
+    {
+      name: "幾何十字",
+      svg: `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200"><line x1="100" y1="20" x2="100" y2="180" stroke="#1e293b" stroke-width="8" stroke-linecap="round"/><line x1="20" y1="100" x2="180" y2="100" stroke="#1e293b" stroke-width="8" stroke-linecap="round"/><circle cx="100" cy="100" r="26" fill="none" stroke="#1e293b" stroke-width="6"/></svg>`
+    },
+    {
+      name: "水滴弧形",
+      svg: `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200"><path d="M100 20 C145 75 162 108 162 134 A62 62 0 1 1 38 134 C38 108 55 75 100 20 Z" fill="#06b6d4" fill-opacity="0.18" stroke="#1e293b" stroke-width="7" stroke-linejoin="round"/></svg>`
+    }
+  ];
+
+  function serializeState() {
+    return {
+      name: mandalaNameInput.value,
+      repeat: repeatCountInput.value,
+      frameColor: frameColorInput.value,
+      layers: layers.map(l => ({
+        visible: l.visible,
+        radius: l.radiusInput.value,
+        scale: l.scaleInput.value,
+        selfRotate: l.selfRotateInput.value,
+        alpha: l.alphaInput.value,
+        overlayColor: l.overlayColorInput.value,
+        overlayStrength: l.overlayStrengthInput.value,
+        trackEnabled: l.trackEnabledInput.checked,
+        trackFill: l.trackFillInput.checked,
+        trackFillColor: l.trackFillColorInput.value,
+        trackFillAlpha: l.trackFillAlphaInput.value,
+        startAngle: l.startAngleInput.value,
+        imgWidth: l.imgWidth,
+        imgHeight: l.imgHeight,
+        base64: l.base64 || null
+      }))
+    };
+  }
+
+  function scheduleAutoSave() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(serializeState()));
+      } catch (e) {}
+    }, 500);
+  }
+
+  function requestRender() {
+    if (!renderPending) {
+      renderPending = true;
+      requestAnimationFrame(() => {
+        renderPending = false;
+        renderMandalaToTarget(previewCtx, PREVIEW_SIZE, false);
+      });
+    }
+    scheduleAutoSave();
+  }
+
+  mandalaNameInput.addEventListener("input", requestRender);
+  repeatCountInput.addEventListener("input", () => {
+    repeatCountValue.textContent = repeatCountInput.value;
+    requestRender();
+  });
+  frameColorInput.addEventListener("input", () => {
+    frameColorHex.textContent = frameColorInput.value.toUpperCase();
+    requestRender();
+  });
+
+  /* 畫布背景切換 */
+  document.querySelectorAll(".bgSwitchBtn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".bgSwitchBtn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      centerPanel.classList.remove("bg-checker", "bg-dark");
+      const mode = btn.dataset.bg;
+      if (mode === "checker") centerPanel.classList.add("bg-checker");
+      if (mode === "dark") centerPanel.classList.add("bg-dark");
+    });
+  });
+
+  function updateLayerCache(layer) {
+    if (!layer.img) {
+      layer.cacheCanvas = null;
+      return;
+    }
+
+    const scale = parseFloat(layer.scaleInput.value) / 100;
+    const w = Math.max(1, Math.round(layer.imgWidth * scale));
+    const h = Math.max(1, Math.round(layer.imgHeight * scale));
+
+    if (!layer.cacheCanvas) {
+      layer.cacheCanvas = document.createElement("canvas");
+    }
+    layer.cacheCanvas.width = w;
+    layer.cacheCanvas.height = h;
+    const tctx = layer.cacheCanvas.getContext("2d");
+
+    tctx.clearRect(0, 0, w, h);
+    tctx.drawImage(layer.img, 0, 0, w, h);
+
+    const strength = parseFloat(layer.overlayStrengthInput.value) / 100;
+    if (strength > 0) {
+      const color = layer.overlayColorInput.value;
+      try {
+        const imageData = tctx.getImageData(0, 0, w, h);
+        const data = imageData.data;
+
+        const r2 = parseInt(color.slice(1, 3), 16);
+        const g2 = parseInt(color.slice(3, 5), 16);
+        const b2 = parseInt(color.slice(5, 7), 16);
+        const invStrength = 1 - strength;
+
+        for (let i = 0; i < data.length; i += 4) {
+          if (data[i + 3] === 0) continue;
+          data[i]     = data[i]     * invStrength + r2 * strength;
+          data[i + 1] = data[i + 1] * invStrength + g2 * strength;
+          data[i + 2] = data[i + 2] * invStrength + b2 * strength;
+        }
+        tctx.putImageData(imageData, 0, 0);
+      } catch (e) {
+        tctx.globalCompositeOperation = "source-atop";
+        tctx.fillStyle = color;
+        tctx.globalAlpha = strength;
+        tctx.fillRect(0, 0, w, h);
+        tctx.globalCompositeOperation = "source-over";
+        tctx.globalAlpha = 1;
+      }
+    }
+  }
+
+  function closeExistingSymbolMenu() {
+    const existing = document.getElementById("symbolMenu");
+    if (existing) existing.remove();
+  }
+
+  function showSymbolMenu(symbols, onSelectCallback, block) {
+    closeExistingSymbolMenu();
+
+    const menu = document.createElement("div");
+    menu.id = "symbolMenu";
+
+    symbols.forEach(item => {
+      const cell = document.createElement("div");
+      cell.className = "symbolItem";
+      cell.innerHTML = `${item.svg}<span>${item.name}</span>`;
+      cell.onclick = () => {
+        onSelectCallback(svgToDataUri(item.svg), 200, 200);
+        cleanup();
+      };
+      menu.appendChild(cell);
+    });
+
+    document.body.appendChild(menu);
+
+    const btnRect = block.querySelector(".chooseSymbol").getBoundingClientRect();
+    const menuRect = menu.getBoundingClientRect();
+
+    let left = btnRect.left;
+    let top = btnRect.bottom + 6;
+
+    if (left + menuRect.width > window.innerWidth - 10) {
+      left = window.innerWidth - menuRect.width - 10;
+    }
+    if (top + menuRect.height > window.innerHeight - 10) {
+      top = btnRect.top - menuRect.height - 6;
+    }
+
+    menu.style.left = Math.max(10, left) + "px";
+    menu.style.top = Math.max(10, top) + "px";
+
+    function cleanup() {
+      menu.remove();
+      document.removeEventListener("click", outsideClick);
+      document.removeEventListener("keydown", escClose);
+    }
+
+    function outsideClick(e) {
+      if (!menu.contains(e.target)) cleanup();
+    }
+
+    function escClose(e) {
+      if (e.key === "Escape") cleanup();
+    }
+
+    setTimeout(() => {
+      document.addEventListener("click", outsideClick);
+      document.addEventListener("keydown", escClose);
+    }, 10);
+  }
+
+  function addLayer(config = null) {
+    const index = layers.length;
+    const block = document.createElement("div");
+    block.className = "layerBlock";
+
+    block.innerHTML = `
+      <div class="layerHeader">
+        <span class="layerTitle">圖層 ${index + 1}</span>
+        <img class="thumb" alt="">
+        <div class="layerActions">
+          <button type="button" class="toggleVis" title="顯示 / 隱藏圖層">👁</button>
+          <button type="button" class="duplicateLayer" title="複製此圖層">複製</button>
+          <button type="button" class="moveUp" title="上移圖層">▲</button>
+          <button type="button" class="moveDown" title="下移圖層">▼</button>
+          <button type="button" class="deleteLayer" title="刪除圖層">刪除</button>
+          <button type="button" class="toggleLayer">摺疊</button>
+        </div>
+      </div>
+
+      <div class="layerContent">
+        <label>上載圖片或內建幾何符號：</label>
+        <div class="fileUploadRow">
+          <input type="file" class="imgInput" accept="image/*">
+          <button type="button" class="chooseSymbol">內建符號</button>
+        </div>
+
+        <label><span>半徑距離：</span><span class="radiusValue">800</span></label>
+        <input type="range" class="radiusInput" min="100" max="1500" step="5" value="800">
+
+        <label><span>圖案縮放（%）：</span><span class="scaleValue">100</span></label>
+        <input type="range" class="scaleInput" min="10" max="300" step="1" value="100">
+
+        <label><span>自身旋轉（度）：</span><span class="selfRotateValue">0</span></label>
+        <input type="range" class="selfRotateInput" min="0" max="360" step="1" value="0">
+        
+        <label><span>分佈偏移角度（度）：</span><span class="startAngleValue">0</span></label>
+        <input type="range" class="startAngleInput" min="0" max="360" step="1" value="0">
+
+        <label><span>不透明度（%）：</span><span class="alphaValue">100</span></label>
+        <input type="range" class="alphaInput" min="0" max="100" step="1" value="100">
+
+        <label>顏色覆蓋染色：</label>
+        <div class="colorRow">
+          <input type="color" class="overlayColorInput" value="#4a6cf7">
+          <span class="colorHex overlayHex">#4A6CF7</span>
+        </div>
+
+        <label><span>染色強度（%）：</span><span class="overlayStrengthValue">0</span></label>
+        <input type="range" class="overlayStrengthInput" min="0" max="100" step="1" value="0">
+
+        <label class="checkboxLabel"><input type="checkbox" class="trackEnabledInput"> 顯示圓形軌跡</label>
+        <label class="checkboxLabel"><input type="checkbox" class="trackFillInput"> 填滿軌跡底色</label>
+
+        <label>軌跡填滿顏色：</label>
+        <div class="colorRow">
+          <input type="color" class="trackFillColorInput" value="#4a6cf7">
+          <span class="colorHex trackFillHex">#4A6CF7</span>
+        </div>
+
+        <label><span>軌跡填滿透明度（%）：</span><span class="trackFillAlphaValue">15</span></label>
+        <input type="range" class="trackFillAlphaInput" min="0" max="100" step="1" value="15">
+      </div>
+    `;
+
+    layerContainer.appendChild(block);
+
+    const layer = {
+      visible: config?.visible !== undefined ? config.visible : true,
+      img: null,
+      imgWidth: 0,
+      imgHeight: 0,
+      base64: null,
+      cacheCanvas: null,
+
+      thumb: block.querySelector(".thumb"),
+      radiusInput: block.querySelector(".radiusInput"),
+      scaleInput: block.querySelector(".scaleInput"),
+      selfRotateInput: block.querySelector(".selfRotateInput"),
+      startAngleInput: block.querySelector(".startAngleInput"),
+      alphaInput: block.querySelector(".alphaInput"),
+      overlayColorInput: block.querySelector(".overlayColorInput"),
+      overlayStrengthInput: block.querySelector(".overlayStrengthInput"),
+      trackEnabledInput: block.querySelector(".trackEnabledInput"),
+      trackFillInput: block.querySelector(".trackFillInput"),
+      trackFillColorInput: block.querySelector(".trackFillColorInput"),
+      trackFillAlphaInput: block.querySelector(".trackFillAlphaInput"),
+    };
+
+    const visBtn = block.querySelector(".toggleVis");
+    function syncVisibilityUI() {
+      block.classList.toggle("layer-hidden", !layer.visible);
+      visBtn.classList.toggle("hidden-state", !layer.visible);
+      visBtn.textContent = layer.visible ? "👁" : "🙈";
+    }
+    syncVisibilityUI();
+
+    visBtn.onclick = () => {
+      layer.visible = !layer.visible;
+      syncVisibilityUI();
+      requestRender();
+    };
+
+    block.querySelector(".duplicateLayer").onclick = () => {
+      const cfg = {
+        visible: layer.visible,
+        radius: Math.min(1500, parseFloat(layer.radiusInput.value) + 80),
+        scale: layer.scaleInput.value,
+        selfRotate: layer.selfRotateInput.value,
+        startAngle: layer.startAngleInput.value,
+        alpha: layer.alphaInput.value,
+        overlayColor: layer.overlayColorInput.value,
+        overlayStrength: layer.overlayStrengthInput.value,
+        trackEnabled: layer.trackEnabledInput.checked,
+        trackFill: layer.trackFillInput.checked,
+        trackFillColor: layer.trackFillColorInput.value,
+        trackFillAlpha: layer.trackFillAlphaInput.value,
+        imgWidth: layer.imgWidth,
+        imgHeight: layer.imgHeight,
+        base64: layer.base64
+      };
+      addLayer(cfg);
+      showToast("已複製圖層");
+    };
+
+    block.querySelector(".moveUp").onclick = () => moveLayerUp(layer, block);
+    block.querySelector(".moveDown").onclick = () => moveLayerDown(layer, block);
+
+    const toggleBtn = block.querySelector(".toggleLayer");
+    const content = block.querySelector(".layerContent");
+    toggleBtn.onclick = () => {
+      const isCollapsed = content.classList.toggle("collapsed");
+      toggleBtn.textContent = isCollapsed ? "展開" : "摺疊";
+    };
+
+    function bindSlider(slider, label, rebuildCache = false) {
+      label.textContent = slider.value;
+      slider.addEventListener("input", () => {
+        label.textContent = slider.value;
+        if (rebuildCache) updateLayerCache(layer);
+        requestRender();
+      });
+    }
+
+    bindSlider(layer.radiusInput, block.querySelector(".radiusValue"), false);
+    bindSlider(layer.scaleInput, block.querySelector(".scaleValue"), true);
+    bindSlider(layer.selfRotateInput, block.querySelector(".selfRotateValue"), false);
+    bindSlider(layer.startAngleInput, block.querySelector(".startAngleValue"), false);
+    bindSlider(layer.alphaInput, block.querySelector(".alphaValue"), false);
+    bindSlider(layer.overlayStrengthInput, block.querySelector(".overlayStrengthValue"), true);
+    bindSlider(layer.trackFillAlphaInput, block.querySelector(".trackFillAlphaValue"), false);
+
+    layer.trackEnabledInput.addEventListener("change", requestRender);
+    layer.trackFillInput.addEventListener("change", requestRender);
+
+    const overlayHex = block.querySelector(".overlayHex");
+    layer.overlayColorInput.addEventListener("input", () => {
+      overlayHex.textContent = layer.overlayColorInput.value.toUpperCase();
+      if (parseFloat(layer.overlayStrengthInput.value) > 0) {
+        updateLayerCache(layer);
+      }
+      requestRender();
+    });
+
+    const trackFillHex = block.querySelector(".trackFillHex");
+    layer.trackFillColorInput.addEventListener("input", () => {
+      trackFillHex.textContent = layer.trackFillColorInput.value.toUpperCase();
+      requestRender();
+    });
+
+    function setLayerImage(src, width = null, height = null) {
+      const img = new Image();
+      img.onload = () => {
+        layer.img = img;
+        layer.imgWidth = width || img.naturalWidth || img.width || 200;
+        layer.imgHeight = height || img.naturalHeight || img.height || 200;
+        layer.base64 = src;
+        layer.thumb.src = src;
+
+        updateLayerCache(layer);
+        requestRender();
+      };
+      img.src = src;
+    }
+
+    block.querySelector(".imgInput").addEventListener("change", e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => setLayerImage(ev.target.result);
+      reader.readAsDataURL(file);
+    });
+
+    block.querySelector(".chooseSymbol").addEventListener("click", e => {
+      e.stopPropagation();
+      showSymbolMenu(BUILTIN_SYMBOLS, setLayerImage, block);
+    });
+
+    if (config) {
+      layer.radiusInput.value = config.radius ?? 800;
+      layer.scaleInput.value = config.scale ?? 100;
+      layer.selfRotateInput.value = config.selfRotate ?? 0;
+      layer.startAngleInput.value = config.startAngle ?? 0;
+      layer.alphaInput.value = config.alpha ?? 100;
+      layer.overlayColorInput.value = config.overlayColor ?? "#4a6cf7";
+      layer.overlayStrengthInput.value = config.overlayStrength ?? 0;
+      layer.trackEnabledInput.checked = !!config.trackEnabled;
+      layer.trackFillInput.checked = !!config.trackFill;
+      layer.trackFillColorInput.value = config.trackFillColor ?? "#4a6cf7";
+      layer.trackFillAlphaInput.value = config.trackFillAlpha ?? 15;
+
+      block.querySelector(".radiusValue").textContent = layer.radiusInput.value;
+      block.querySelector(".scaleValue").textContent = layer.scaleInput.value;
+      block.querySelector(".selfRotateValue").textContent = layer.selfRotateInput.value;
+      block.querySelector(".startAngleValue").textContent = layer.startAngleInput.value;
+      block.querySelector(".alphaValue").textContent = layer.alphaInput.value;
+      block.querySelector(".overlayStrengthValue").textContent = layer.overlayStrengthInput.value;
+      block.querySelector(".trackFillAlphaValue").textContent = layer.trackFillAlphaInput.value;
+      overlayHex.textContent = layer.overlayColorInput.value.toUpperCase();
+      trackFillHex.textContent = layer.trackFillColorInput.value.toUpperCase();
+
+      if (config.base64) {
+        setLayerImage(config.base64, config.imgWidth, config.imgHeight);
+      }
+    }
+
+    block.querySelector(".deleteLayer").addEventListener("click", () => {
+      const idx = layers.indexOf(layer);
+      if (idx !== -1) layers.splice(idx, 1);
+      block.remove();
+      rebuildLayerNumbers();
+      requestRender();
+    });
+
+    layers.push(layer);
+    rebuildLayerNumbers();
+    requestRender();
+  }
+
+  document.getElementById("addLayer").addEventListener("click", () => {
+    addLayer(null);
+  });
+
+  document.getElementById("btnResetAll").addEventListener("click", () => {
+    localStorage.removeItem(STORAGE_KEY);
+    mandalaNameInput.value = "";
+    repeatCountInput.value = 8;
+    repeatCountValue.textContent = "8";
+    frameColorInput.value = "#1e293b";
+    frameColorHex.textContent = "#1E293B";
+    layers.length = 0;
+    layerContainer.innerHTML = "";
+    addLayer(null);
+    showToast("已重置設計室畫布");
+  });
+
+  function rebuildLayerNumbers() {
+    const blocks = document.querySelectorAll(".layerBlock");
+    blocks.forEach((b, i) => {
+      b.querySelector(".layerTitle").textContent = `圖層 ${i + 1}`;
+    });
+  }
+
+  function moveLayerUp(layer, block) {
+    const index = layers.indexOf(layer);
+    if (index <= 0) return;
+    [layers[index - 1], layers[index]] = [layers[index], layers[index - 1]];
+    layerContainer.insertBefore(block, block.previousElementSibling);
+    rebuildLayerNumbers();
+    requestRender();
+  }
+
+  function moveLayerDown(layer, block) {
+    const index = layers.indexOf(layer);
+    if (index >= layers.length - 1) return;
+    [layers[index + 1], layers[index]] = [layers[index], layers[index + 1]];
+    const next = block.nextElementSibling;
+    if (next) layerContainer.insertBefore(next, block);
+    rebuildLayerNumbers();
+    requestRender();
+  }
+
+  function renderMandalaToTarget(ctx, targetSize, includeWhiteBg = false) {
+    const ratio = targetSize / LOGICAL_SIZE;
+    const strokeColor = frameColorInput.value || "#1e293b";
+    ctx.clearRect(0, 0, targetSize, targetSize);
+
+    ctx.save();
+    ctx.scale(ratio, ratio);
+
+    ctx.beginPath();
+    ctx.arc(CENTER, CENTER, OUTER_RADIUS, 0, Math.PI * 2);
+    ctx.clip();
+
+    if (includeWhiteBg) {
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, LOGICAL_SIZE, LOGICAL_SIZE);
+    }
+
+    const count = parseInt(repeatCountInput.value, 10) || 8;
+    const angleStep = (2 * Math.PI) / count;
+
+    /* 1. 圓形軌跡 */
+    for (let idx = 0; idx < layers.length; idx++) {
+      const layer = layers[idx];
+      if (!layer.visible || !layer.cacheCanvas || !layer.trackEnabledInput.checked) continue;
+
+      const radius = parseFloat(layer.radiusInput.value);
+      const maxDim = Math.max(layer.cacheCanvas.width, layer.cacheCanvas.height);
+      const trackRadius = radius + maxDim / 2 + 7;
+
+      if (layer.trackFillInput.checked) {
+        const fillColor = layer.trackFillColorInput.value;
+        const alphaFill = parseFloat(layer.trackFillAlphaInput.value) / 100;
+        const r = parseInt(fillColor.slice(1, 3), 16);
+        const g = parseInt(fillColor.slice(3, 5), 16);
+        const b = parseInt(fillColor.slice(5, 7), 16);
+
+        ctx.fillStyle = `rgba(${r},${g},${b},${alphaFill})`;
+        ctx.beginPath();
+        ctx.arc(CENTER, CENTER, trackRadius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = strokeColor;
+      ctx.beginPath();
+      ctx.arc(CENTER, CENTER, trackRadius, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    /* 2. 重複圖案 */
+    for (let idx = 0; idx < layers.length; idx++) {
+      const layer = layers[idx];
+      if (!layer.visible) continue;
+      const cached = layer.cacheCanvas;
+      if (!cached) continue;
+
+      const radius = parseFloat(layer.radiusInput.value);
+      const selfRotate = (parseFloat(layer.selfRotateInput.value) * Math.PI) / 180;
+      const startAngle = (parseFloat(layer.startAngleInput.value) * Math.PI) / 180;
+      const alpha = parseFloat(layer.alphaInput.value) / 100;
+
+      if (alpha <= 0) continue;
+
+      const halfW = -cached.width / 2;
+      const halfH = -cached.height / 2;
+
+      ctx.globalAlpha = alpha;
+
+      for (let i = 0; i < count; i++) {
+        ctx.save();
+        ctx.translate(CENTER, CENTER);
+        ctx.rotate(angleStep * i + startAngle);
+        ctx.translate(radius, 0);
+        ctx.rotate(Math.PI / 2 + selfRotate);
+        ctx.drawImage(cached, halfW, halfH);
+        ctx.restore();
+      }
+    }
+
+    ctx.globalAlpha = 1;
+
+    /* 3. 中心圓與文字 */
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = strokeColor;
+    ctx.beginPath();
+    ctx.arc(CENTER, CENTER, INNER_RADIUS, 0, Math.PI * 2);
+    ctx.stroke();
+
+    const name = mandalaNameInput.value.trim();
+    if (name !== "") {
+      ctx.fillStyle = strokeColor;
+      ctx.font = "bold 80px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(name, CENTER, CENTER);
+    }
+
+    ctx.restore();
+
+    /* 4. 外框線 */
+    ctx.save();
+    ctx.scale(ratio, ratio);
+    ctx.lineWidth = 8;
+    ctx.strokeStyle = strokeColor;
+    ctx.beginPath();
+    ctx.arc(CENTER, CENTER, OUTER_RADIUS, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /* 共用音樂控制 */
+  const bgm = document.getElementById("bgm");
+  const musicInput = document.getElementById("musicInput");
+  const removeMusicBtn = document.getElementById("removeMusicBtn");
+  const musicStatus = document.getElementById("musicStatus");
+  let currentMusicName = null;
+
+  function loadMusicFile(file, callback) {
+    if (!file) return;
+    if (bgm.src && bgm.src.startsWith("blob:")) {
+      URL.revokeObjectURL(bgm.src);
+    }
+    bgm.src = URL.createObjectURL(file);
+    currentMusicName = file.name;
+    removeMusicBtn.disabled = false;
+    musicStatus.textContent = `已載入：${file.name}`;
+    if (callback) callback(file.name);
+  }
+
+  musicInput.addEventListener("change", e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    loadMusicFile(file, () => {
+      if (editorAnimating) bgm.play().catch(() => {});
+    });
+  });
+
+  removeMusicBtn.addEventListener("click", () => {
+    bgm.pause();
+    bgm.currentTime = 0;
+    if (bgm.src && bgm.src.startsWith("blob:")) {
+      URL.revokeObjectURL(bgm.src);
+    }
+    bgm.removeAttribute("src");
+    bgm.load();
+
+    currentMusicName = null;
+    musicInput.value = "";
+    removeMusicBtn.disabled = true;
+    musicStatus.textContent = "已移除音樂";
+  });
+
+  /* 設計室試驗旋轉預覽 */
+  const btnRotate = document.getElementById("btnRotate");
+
+  function previewRotateLoop(timestamp) {
+    if (!editorAnimating) return;
+    if (editorLastTime === null) editorLastTime = timestamp;
+    const dt = Math.min(100, timestamp - editorLastTime);
+    editorLastTime = timestamp;
+
+    editorRotationDeg = (editorRotationDeg + (dt / 1000) * 12) % 360;
+    previewCanvas.style.transform = `rotate(${editorRotationDeg}deg)`;
+    requestAnimationFrame(previewRotateLoop);
+  }
+
+  btnRotate.addEventListener("click", async () => {
+    editorAnimating = !editorAnimating;
+    if (editorAnimating) {
+      btnRotate.classList.add("active");
+      if (bgm.src) {
+        try { await bgm.play(); } catch (e) {}
+      }
+      editorLastTime = null;
+      requestAnimationFrame(previewRotateLoop);
+    } else {
+      btnRotate.classList.remove("active");
+      bgm.pause();
+    }
+  });
+
+  /* 下載高清 PNG */
+  document.getElementById("btnDownload").addEventListener("click", () => {
+    const exportCanvas = document.createElement("canvas");
+    exportCanvas.width = EXPORT_SIZE;
+    exportCanvas.height = EXPORT_SIZE;
+    const exportCtx = exportCanvas.getContext("2d");
+
+    renderMandalaToTarget(exportCtx, EXPORT_SIZE, false);
+
+    const link = document.createElement("a");
+    const name = mandalaNameInput.value.trim() || "mandala";
+    link.download = `${name}_mandala.png`;
+    link.href = exportCanvas.toDataURL("image/png");
+    link.click();
+    showToast("正在匯出 3000×3000 高清 PNG...");
+  });
+
+  /* 匯出 / 匯入設定 */
+  document.getElementById("btnExport").addEventListener("click", () => {
+    const data = serializeState();
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    const name = mandalaNameInput.value.trim() || "mandala";
+    link.download = `${name}_config.json`;
+    link.href = url;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast("已匯出 JSON 設定檔");
+  });
+
+  document.getElementById("btnImport").addEventListener("click", () => {
+    document.getElementById("importFile").click();
+  });
+
+  function applyStateData(data) {
+    mandalaNameInput.value = data.name || "";
+    repeatCountInput.value = data.repeat || 8;
+    repeatCountValue.textContent = repeatCountInput.value;
+    frameColorInput.value = data.frameColor || "#1e293b";
+    frameColorHex.textContent = frameColorInput.value.toUpperCase();
+
+    layers.length = 0;
+    layerContainer.innerHTML = "";
+
+    const importedLayers = data.layers || [];
+    if (importedLayers.length === 0) {
+      addLayer(null);
+    } else {
+      importedLayers.forEach(cfg => addLayer(cfg));
+    }
+    requestRender();
+  }
+
+  document.getElementById("importFile").addEventListener("change", e => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        const data = JSON.parse(ev.target.result);
+        applyStateData(data);
+        showToast("成功匯入曼陀羅設定檔！");
+      } catch (err) {
+        showToast("匯入失敗：設定檔格式不正確");
+      } finally {
+        e.target.value = "";
+      }
+    };
+    reader.readAsText(file);
+  });
+
+  /* 設計室預覽全螢幕 */
+  document.getElementById("btnFullscreen").addEventListener("click", () => {
+    if (!document.fullscreenElement) {
+      centerPanel.requestFullscreen().catch(() => {});
+    } else {
+      document.exitFullscreen();
+    }
+  });
+
+  /* =========================================================
+     模式二：星空劇院播放室（Theater View）
+  ========================================================= */
+  const starsCanvas = document.getElementById("starsCanvas");
+  const starsCtx = starsCanvas.getContext("2d");
+
+  const tParticleCanvas = document.getElementById("theaterParticleCanvas");
+  const tParticleCtx = tParticleCanvas.getContext("2d");
+
+  const theaterMandalaImg = document.getElementById("theaterMandalaImg");
+  const theaterAura = document.getElementById("theaterAura");
+  const tBtnStart = document.getElementById("tBtnStart");
+  const tStartStickerWrap = document.getElementById("tStartStickerWrap");
+  const tBtnDirection = document.getElementById("tBtnDirection");
+  const tDirStickerWrap = document.getElementById("tDirStickerWrap");
+  const tBtnParticles = document.getElementById("tBtnParticles");
+  const theaterControls = document.getElementById("theaterControls");
+  const theaterTopBar = document.getElementById("theaterTopBar");
+  const theaterStatusToast = document.getElementById("theaterStatusToast");
+
+  let currentTheaterBlobUrl = null;
+  let toastTimer = null;
+  let rotateDirection = 1; // 1 = 順時針, -1 = 逆時針
+
+  /* 動態渲染 PLAY / PAUSE 貼紙按鈕（七彩摩天輪播放鍵） */
+  function renderPlaySticker(isPlaying) {
+    if (!tStartStickerWrap) return;
+    const badgeColor = isPlaying ? "#f72585" : "#00f5d4";
+    const symbolSvg  = isPlaying
+      ? `<rect x="53" y="45" width="5" height="14" rx="1.5" fill="#111111"/>
+         <rect x="62" y="45" width="5" height="14" rx="1.5" fill="#111111"/>`
+      : `<polygon points="56,44 68,52 56,60" fill="#111111"/>`;
+
+    tStartStickerWrap.innerHTML = `
+      <svg class="sticker-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+        <g stroke="#ffffff" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" fill="#ffffff">
+          <circle cx="60" cy="52" r="34"/>
+          <rect x="30" y="94" width="60" height="14" rx="4"/>
+        </g>
+        <circle cx="60" cy="52" r="33" fill="none" stroke="#111111" stroke-width="4.5"/>
+        <circle cx="60" cy="52" r="22" fill="none" stroke="#111111" stroke-width="2.5"/>
+        <line x1="60" y1="19" x2="60" y2="85" stroke="#111111" stroke-width="2.5"/>
+        <line x1="27" y1="52" x2="93" y2="52" stroke="#111111" stroke-width="2.5"/>
+        <rect x="54" y="13" width="12" height="10" rx="3" fill="#f77f00" stroke="#111111" stroke-width="2"/>
+        <rect x="85" y="47" width="12" height="10" rx="3" fill="#00bbf9" stroke="#111111" stroke-width="2"/>
+        <rect x="23" y="47" width="12" height="10" rx="3" fill="#f72585" stroke="#111111" stroke-width="2"/>
+        <rect x="76" y="24" width="11" height="9" rx="3" fill="#00f5d4" stroke="#111111" stroke-width="2"/>
+        <rect x="33" y="24" width="11" height="9" rx="3" fill="#ffd166" stroke="#111111" stroke-width="2"/>
+        <polyline points="42,94 60,52 78,94" fill="none" stroke="#f77f00" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="60" cy="52" r="14" fill="${badgeColor}" stroke="#111111" stroke-width="3"/>
+        ${symbolSvg}
+        <rect x="30" y="94" width="60" height="13" rx="4" fill="#f77f00" stroke="#111111" stroke-width="3.5"/>
+        <circle cx="44" cy="107" r="4" fill="#111111"/>
+        <circle cx="76" cy="107" r="4" fill="#111111"/>
+      </svg>
+    `;
+
+    const btn = document.getElementById("tBtnStart");
+    if (btn) {
+      btn.dataset.zh = isPlaying ? "暫停旋轉與音樂" : "啟動旋轉與音樂";
+      btn.dataset.en = isPlaying ? "Pause Rotation" : "Start Rotation";
+      initBilingualTooltips();
+    }
+  }
+
+  renderPlaySticker(false);
+
+  /* 生成厚白邊潮流貼紙風格的順/逆時針 SVG 圖示（圓角方框雙向黑膠唱盤貼紙） */
+  function renderDirectionSticker(dir) {
+    if (!tDirStickerWrap) return;
+    const isCW = dir === 1;
+    const badgeText = isCW ? "CW" : "CCW";
+    const labelX = isCW ? 32 : 88;
+    const arrowArc = isCW
+      ? `<path d="M 46 39 A 22 10 0 1 1 74 39" fill="none" stroke="#111111" stroke-width="4" stroke-linecap="round"/>
+         <polygon points="79,41 68,42 74,32" fill="#111111"/>`
+      : `<path d="M 74 39 A 22 10 0 1 0 46 39" fill="none" stroke="#111111" stroke-width="4" stroke-linecap="round"/>
+         <polygon points="41,41 52,42 46,32" fill="#111111"/>`;
+
+    tDirStickerWrap.innerHTML = `
+      <svg class="sticker-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="stickerDiskGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#ffd166"/>
+            <stop offset="50%" stop-color="#f77f00"/>
+            <stop offset="100%" stop-color="#f72585"/>
+          </linearGradient>
+        </defs>
+        <rect x="16" y="20" width="88" height="86" rx="22" fill="#0b0d14" stroke="#ffffff" stroke-width="10"/>
+        <polygon points="92,28 94,33 99,35 94,37 92,42 90,37 85,35 90,33" fill="#ffd166"/>
+        <polygon points="26,64 28,68 32,70 28,72 26,76 24,72 20,70 24,68" fill="#ffffff"/>
+        <polygon points="28,76 60,64 92,76 92,88 60,100 28,88" fill="#00a8e8" stroke="#111111" stroke-width="3.5" stroke-linejoin="round"/>
+        <ellipse cx="60" cy="74" rx="22" ry="9" fill="#111111" stroke="#cbd5e1" stroke-width="2"/>
+        <ellipse cx="60" cy="74" rx="8" ry="3.5" fill="#f72585"/>
+        <polygon points="40,86 56,92 56,97 40,91" fill="#f72585" stroke="#111111" stroke-width="2"/>
+        <ellipse cx="60" cy="42" rx="34" ry="17" fill="url(#stickerDiskGrad)" stroke="#ffffff" stroke-width="3.5"/>
+        <ellipse cx="60" cy="42" rx="11" ry="5.5" fill="#ffffff" stroke="#111111" stroke-width="2"/>
+        ${arrowArc}
+        <rect x="${labelX - 18}" y="12" width="36" height="17" rx="8" fill="#0b0d14" stroke="#ffffff" stroke-width="3"/>
+        <text x="${labelX}" y="24" text-anchor="middle" fill="#ffffff" font-family="system-ui, sans-serif" font-weight="900" font-size="11">${badgeText}</text>
+      </svg>
+    `;
+
+    const btn = document.getElementById("tBtnDirection");
+    if (btn) {
+      btn.dataset.zh = isCW ? "順時針旋轉 (點擊切換)" : "逆時針旋轉 (點擊切換)";
+      btn.dataset.en = isCW ? "Clockwise (CW ↻)" : "Counter-Clockwise (↺ CCW)";
+      initBilingualTooltips();
+    }
+  }
+
+  renderDirectionSticker(rotateDirection);
+
+  function showTheaterToast(msg) {
+    theaterStatusToast.textContent = msg;
+    theaterStatusToast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      theaterStatusToast.classList.remove("show");
+    }, 4000);
+  }
+
+  /* 音訊分析器 */
+  let audioCtx = null;
+  let analyser = null;
+  let freqData = null;
+  let audioConnected = false;
+
+  function setupAudioAnalyzer() {
+    if (!bgm.src) return;
+    if (!audioCtx) {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      audioCtx = new AudioContextClass();
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 128;
+      freqData = new Uint8Array(analyser.frequencyBinCount);
+    }
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume();
+    }
+    if (!audioConnected) {
+      try {
+        const source = audioCtx.createMediaElementSource(bgm);
+        source.connect(analyser);
+        analyser.connect(audioCtx.destination);
+        audioConnected = true;
+      } catch (e) {}
+    }
+  }
+
+  function getBeatBoost() {
+    if (!analyser || !freqData || bgm.paused) return 0;
+    analyser.getByteFrequencyData(freqData);
+    let bass = 0;
+    for (let i = 0; i < 8; i++) bass += freqData[i];
+    return (bass / 8) / 255;
+  }
+
+  /* 預烘焙粒子貼圖 */
+  const PARTICLE_PALETTE = ["#ffe066", "#a5d8ff", "#f8f9fa", "#fbcfe8"];
+  const prebakedSprites = [];
+
+  function bakeBuiltinStarSprites() {
+    PARTICLE_PALETTE.forEach(color => {
+      const off = document.createElement("canvas");
+      off.width = 64;
+      off.height = 64;
+      const octx = off.getContext("2d");
+
+      const grad = octx.createRadialGradient(32, 32, 0, 32, 32, 30);
+      grad.addColorStop(0, "#ffffff");
+      grad.addColorStop(0.3, color);
+      grad.addColorStop(1, "rgba(255,255,255,0)");
+      octx.fillStyle = grad;
+      octx.beginPath();
+      octx.arc(32, 32, 30, 0, Math.PI * 2);
+      octx.fill();
+
+      octx.fillStyle = "#ffffff";
+      octx.beginPath();
+      octx.moveTo(32, 8); octx.lineTo(35, 29); octx.lineTo(56, 32);
+      octx.lineTo(35, 35); octx.lineTo(32, 56); octx.lineTo(29, 35);
+      octx.lineTo(8, 32); octx.lineTo(29, 29);
+      octx.closePath();
+      octx.fill();
+
+      prebakedSprites.push(off);
+    });
+  }
+
+  function bakeColoredSprites(img) {
+    for (let c = 0; c < PARTICLE_PALETTE.length; c++) {
+      const off = document.createElement("canvas");
+      off.width = 64;
+      off.height = 64;
+      const octx = off.getContext("2d");
+
+      octx.drawImage(img, 0, 0, 64, 64);
+      octx.globalCompositeOperation = "source-atop";
+      octx.fillStyle = PARTICLE_PALETTE[c];
+      octx.fillRect(0, 0, 64, 64);
+      octx.globalCompositeOperation = "source-over";
+
+      prebakedSprites.push(off);
+    }
+  }
+
+  bakeBuiltinStarSprites();
+
+  /* 自動載入本地 images/inner1.png ~ innerN.png */
+  (function autoLoadInnerImages() {
+    let index = 1;
+    let fail = 0;
+    let clearedDefault = false;
+
+    function tryLoad() {
+      const img = new Image();
+      img.src = `images/inner${index}.png`;
+
+      img.onload = () => {
+        if (!clearedDefault) {
+          prebakedSprites.length = 0;
+          clearedDefault = true;
+        }
+        bakeColoredSprites(img);
+        index++;
+        fail = 0;
+        tryLoad();
+      };
+
+      img.onerror = () => {
+        fail++;
+        if (fail < 10) {
+          index++;
+          tryLoad();
+        }
+      };
+    }
+    tryLoad();
+  })();
+
+  /* 混合星空系統 */
+  const staticStarCanvas = document.createElement("canvas");
+  const staticStarCtx = staticStarCanvas.getContext("2d");
+  const TWINKLE_STAR_COUNT = 75;
+  const twinkleStars = [];
+
+  class TwinkleStar {
+    constructor(w, h) {
+      this.x = Math.random() * w;
+      this.y = Math.random() * h;
+      this.base = 0.28 + Math.random() * 0.4;
+      this.speed = 0.7 + Math.random() * 0.9;
+      this.phase = Math.random() * Math.PI * 2;
+      this.size = 1.8 + Math.random() * 2;
+    }
+  }
+
+  function initTheaterStars() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    starsCanvas.width = w;
+    starsCanvas.height = h;
+    staticStarCanvas.width = w;
+    staticStarCanvas.height = h;
+
+    staticStarCtx.clearRect(0, 0, w, h);
+    staticStarCtx.fillStyle = "#fef9c3";
+    for (let i = 0; i < 220; i++) {
+      staticStarCtx.globalAlpha = 0.25 + Math.random() * 0.55;
+      const sz = 1.2 + Math.random() * 1.8;
+      staticStarCtx.fillRect(Math.random() * w, Math.random() * h, sz, sz);
+    }
+
+    twinkleStars.length = 0;
+    for (let i = 0; i < TWINKLE_STAR_COUNT; i++) {
+      twinkleStars.push(new TwinkleStar(w, h));
+    }
+  }
+
+  /* 輕量單層 Canvas 粒子系統 */
+  const particles = [];
+
+  class Particle {
+    constructor() {
+      this.reset(true);
+    }
+    reset(initial = false) {
+      this.sprite = prebakedSprites[Math.floor(Math.random() * prebakedSprites.length)];
+      this.angle = Math.random() * Math.PI * 2;
+      this.radius = 40 + Math.random() * 235;
+      this.rotation = Math.random() * Math.PI * 2;
+      this.rotationSpeed = (Math.random() - 0.5) * 0.006;
+      this.life = 5500 + Math.random() * 4500;
+      this.fadeIn = 1200;
+      this.fadeOut = 1200;
+      this.age = initial ? Math.random() * this.life : 0;
+    }
+    update(dt) {
+      this.age += dt;
+      this.rotation += this.rotationSpeed * (dt / 16.67);
+      if (this.age >= this.life) this.reset(false);
+    }
+    alpha() {
+      if (this.age < this.fadeIn) return this.age / this.fadeIn;
+      if (this.age > this.life - this.fadeOut) return Math.max(0, (this.life - this.age) / this.fadeOut);
+      return 0.92;
+    }
+  }
+
+  function initTheaterParticles() {
+    particles.length = 0;
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      particles.push(new Particle());
+    }
+  }
+
+  let theaterActive = false;
+  let theaterPlaying = false;
+  let theaterParticlesEnabled = true;
+  let theaterLastTime = null;
+  let theaterGlobalTime = 0;
+  let theaterDeg = 0;
+
+  function drawTheaterParticles(dt, beat) {
+    tParticleCtx.clearRect(0, 0, 600, 600);
+    if (!theaterParticlesEnabled) return;
+
+    const center = 300;
+    const imgSize = 36 + beat * 14;
+    const halfSize = -imgSize / 2;
+
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+      p.update(dt);
+
+      const x = center + p.radius * Math.cos(p.angle);
+      const y = center - p.radius * Math.sin(p.angle);
+
+      tParticleCtx.save();
+      tParticleCtx.translate(x, y);
+      tParticleCtx.rotate(p.rotation);
+      tParticleCtx.globalAlpha = p.alpha();
+      tParticleCtx.drawImage(p.sprite, halfSize, halfSize, imgSize, imgSize);
+      tParticleCtx.restore();
+    }
+    tParticleCtx.globalAlpha = 1;
+  }
+
+  function theaterLoop(timestamp) {
+    if (!theaterActive) return;
+
+    if (theaterLastTime === null) theaterLastTime = timestamp;
+    const dt = Math.min(100, timestamp - theaterLastTime);
+    theaterLastTime = timestamp;
+    theaterGlobalTime += dt;
+
+    const beat = theaterPlaying ? getBeatBoost() : 0;
+
+    starsCtx.clearRect(0, 0, starsCanvas.width, starsCanvas.height);
+    starsCtx.drawImage(staticStarCanvas, 0, 0);
+    starsCtx.fillStyle = "#fef9c3";
+    const tSec = theaterGlobalTime / 1000;
+    for (let i = 0; i < twinkleStars.length; i++) {
+      const s = twinkleStars[i];
+      const a = Math.max(0.1, Math.min(1, s.base + 0.35 * Math.sin(tSec * s.speed + s.phase) + beat * 0.3));
+      starsCtx.globalAlpha = a;
+      const sz = s.size + beat * 2.2;
+      starsCtx.fillRect(s.x, s.y, sz, sz);
+    }
+    starsCtx.globalAlpha = 1;
+
+    if (theaterPlaying) {
+      drawTheaterParticles(dt, beat);
+      const speedDeg = (5.5 + beat * 14) * rotateDirection;
+      theaterDeg = (theaterDeg + (dt / 1000) * speedDeg) % 360;
+      theaterMandalaImg.style.transform = `translate3d(0, 0, 0) rotate(${theaterDeg}deg)`;
+
+      const breathe = 1 + Math.sin(tSec * 1.5) * 0.03 + beat * 0.08;
+      theaterAura.style.transform = `scale(${breathe.toFixed(3)})`;
+    } else {
+      tParticleCtx.clearRect(0, 0, 600, 600);
+      theaterAura.style.transform = "scale(1)";
+    }
+
+    requestAnimationFrame(theaterLoop);
+  }
+
+  let hideTimer = null;
+  function scheduleTheaterControlsHide() {
+    clearTimeout(hideTimer);
+    if (document.fullscreenElement && theaterPlaying) {
+      hideTimer = setTimeout(() => {
+        theaterControls.classList.add("auto-hidden");
+        theaterTopBar.classList.add("auto-hidden");
+      }, 1800);
+    }
+  }
+
+  function revealTheaterControls() {
+    theaterControls.classList.remove("auto-hidden");
+    theaterTopBar.classList.remove("auto-hidden");
+    scheduleTheaterControlsHide();
+  }
+
+  theaterView.addEventListener("mousemove", revealTheaterControls);
+  theaterView.addEventListener("mousedown", revealTheaterControls);
+
+  window.addEventListener("resize", () => {
+    if (theaterView.classList.contains("active")) initTheaterStars();
+  });
+
+  document.addEventListener("fullscreenchange", () => {
+    if (theaterView.classList.contains("active")) initTheaterStars();
+    if (document.fullscreenElement) {
+      revealTheaterControls();
+    } else {
+      clearTimeout(hideTimer);
+      theaterControls.classList.remove("auto-hidden");
+      theaterTopBar.classList.remove("auto-hidden");
+    }
+  });
+
+  tBtnStart.addEventListener("click", async () => {
+    theaterPlaying = !theaterPlaying;
+    if (theaterPlaying) {
+      tBtnStart.classList.add("active");
+      renderPlaySticker(true);
+      setupAudioAnalyzer();
+      if (bgm.src) {
+        try { await bgm.play(); } catch (e) {}
+      }
+      if (particles.length === 0) initTheaterParticles();
+      scheduleTheaterControlsHide();
+    } else {
+      tBtnStart.classList.remove("active");
+      renderPlaySticker(false);
+      bgm.pause();
+      revealTheaterControls();
+    }
+  });
+
+  tBtnDirection.addEventListener("click", () => {
+    rotateDirection *= -1;
+    renderDirectionSticker(rotateDirection);
+    showTheaterToast(`已切換為${rotateDirection === 1 ? "順時針" : "逆時針"}旋轉`);
+  });
+
+  tBtnParticles.addEventListener("click", () => {
+    theaterParticlesEnabled = !theaterParticlesEnabled;
+    tBtnParticles.classList.toggle("active", theaterParticlesEnabled);
+    showTheaterToast(theaterParticlesEnabled ? "已開啟光塵粒子特效" : "已關閉光塵粒子特效");
+  });
+
+  document.getElementById("tBtnFull").addEventListener("click", () => {
+    if (!document.fullscreenElement) {
+      theaterView.requestFullscreen().catch(() => {});
+    } else {
+      document.exitFullscreen();
+    }
+  });
+
+  document.getElementById("tBtnImage").addEventListener("click", () => {
+    document.getElementById("tMandalaInput").click();
+  });
+
+  document.getElementById("tMandalaInput").addEventListener("change", e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (currentTheaterBlobUrl) URL.revokeObjectURL(currentTheaterBlobUrl);
+    currentTheaterBlobUrl = URL.createObjectURL(file);
+
+    theaterMandalaImg.classList.add("fade-out");
+    setTimeout(() => {
+      theaterMandalaImg.src = currentTheaterBlobUrl;
+      theaterMandalaImg.classList.remove("fade-out");
+      showTheaterToast("已更換曼陀羅圖片");
+    }, 450);
+  });
+
+  document.getElementById("tBtnMusic").addEventListener("click", () => {
+    document.getElementById("tMusicInput").click();
+  });
+
+  document.getElementById("tMusicInput").addEventListener("change", e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    loadMusicFile(file, (name) => {
+      showTheaterToast(`已載入音樂：${name}`);
+      if (theaterPlaying) {
+        setupAudioAnalyzer();
+        bgm.play().catch(() => {});
+      }
+    });
+  });
+
+  /* 前往星空劇院 */
+  document.getElementById("btnLink").addEventListener("click", () => {
+    if (editorAnimating) {
+      editorAnimating = false;
+      btnRotate.classList.remove("active");
+      bgm.pause();
+    }
+
+    const theaterCanvas = document.createElement("canvas");
+    theaterCanvas.width = 1200;
+    theaterCanvas.height = 1200;
+    const tCtx = theaterCanvas.getContext("2d");
+    renderMandalaToTarget(tCtx, 1200, true);
+
+    theaterCanvas.toBlob((blob) => {
+      if (currentTheaterBlobUrl) {
+        URL.revokeObjectURL(currentTheaterBlobUrl);
+      }
+      currentTheaterBlobUrl = URL.createObjectURL(blob);
+
+      theaterMandalaImg.src = currentTheaterBlobUrl;
+      theaterDeg = 0;
+      theaterMandalaImg.style.transform = `translate3d(0, 0, 0) rotate(0deg)`;
+
+      editorView.classList.add("hidden");
+      theaterView.classList.add("active");
+      theaterActive = true;
+      theaterPlaying = false;
+      tBtnStart.classList.remove("active");
+      renderPlaySticker(false);
+      theaterLastTime = null;
+
+      initTheaterStars();
+      initTheaterParticles();
+      requestAnimationFrame(theaterLoop);
+
+      const title = mandalaNameInput.value.trim() || "我的曼陀羅";
+      if (bgm.src && currentMusicName) {
+        showTheaterToast(`已載入「${title}」與音樂「${currentMusicName}」，點擊右側啟動播放`);
+      } else {
+        showTheaterToast(`已載入作品「${title}」，點擊右側啟動播放`);
+      }
+    }, "image/png");
+  });
+
+  document.getElementById("btnBackToEditor").addEventListener("click", () => {
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    }
+
+    theaterPlaying = false;
+    theaterActive = false;
+    tBtnStart.classList.remove("active");
+    renderPlaySticker(false);
+    bgm.pause();
+
+    theaterView.classList.remove("active");
+    editorView.classList.remove("hidden");
+  });
+
+  /* 初始化（嘗試讀取自動儲存紀錄） */
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      applyStateData(JSON.parse(saved));
+    } else {
+      addLayer(null);
+    }
+  } catch (e) {
+    addLayer(null);
+  }
+})();
+</script>
+</body>
+</html>
