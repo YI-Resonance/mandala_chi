@@ -143,11 +143,8 @@
                     漢字文化 · 幾何美學 · 靜心創作
                 </span>
 
-               <h1 class="font-serif text-3xl sm:text-5xl font-bold text-ink dark:text-slate-50 tracking-wide mb-5 leading-loose">
-    		於圓融幾何之中<br>看見文字與心靈的靜光
-		</h1>
-
-
+                <h1 class="font-serif text-3xl sm:text-5xl font-bold text-ink dark:text-slate-50 tracking-wide mb-5 leading-tight">
+                    於圓融幾何之中，<br class="sm:hidden">看見文字與心靈的靜光
                 </h1>
                 
                 <!-- 精簡版作者簡介（2-3 句） -->
@@ -244,7 +241,7 @@
                         <li class="flex items-center gap-2.5"><i class="fa-solid fa-circle-check text-brand"></i> 即時對稱預覽，適合課堂與親子共融體驗</li>
                     </ul>
                     <div class="pt-3">
-                        <a id="generatorLink" href="https://yi-resonance.github.io/mandala_chi/maker.html" target="_blank" rel="noopener noreferrer" 
+                        <a id="generatorLink" href="https://yi-resonance.github.io/mandala_chi/" target="_blank" rel="noopener noreferrer" 
                            class="inline-flex items-center justify-center gap-2.5 px-7 py-3 rounded-xl bg-brand hover:bg-brandHover text-white font-semibold text-sm shadow-md shadow-brand/25 transition-all hover:scale-[1.02]">
                             <span>開啟曼陀羅設計室</span>
                             <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
@@ -285,7 +282,7 @@
                     <div id="lightboxTags" class="flex flex-wrap gap-2 mb-4"></div>
                     <h3 id="lightboxTitle" class="text-2xl font-bold text-ink dark:text-slate-100 mb-3"></h3>
                     <div class="w-10 h-1 bg-brand rounded-full mb-4"></div>
-                    <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                    <p id="lightboxDesc" class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line">
                         曼陀羅藝術能協助宣洩壓抑情緒、沉澱思緒與舒緩壓力，並於專注繪製中提升自我覺察與身心平衡。
                     </p>
                 </div>
@@ -342,7 +339,8 @@
             {
                 title: "《早發白帝城》",
                 image: "works/早發白帝城.png",
-                tags: ["#李白", "#唐詩"]
+                tags: ["#李白", "#唐詩"],
+                description: "朝辭白帝彩雲間，\n千里江陵一日還。\n兩岸猿聲啼不住，\n輕舟已過萬重山。"
             }
         ];
 
@@ -452,6 +450,7 @@
             document.getElementById("lightboxImg").src = item.image;
             document.getElementById("lightboxImg").alt = item.title;
             document.getElementById("lightboxTitle").textContent = item.title;
+            document.getElementById("lightboxDesc").textContent = item.description || "曼陀羅藝術能協助宣洩壓抑情緒、沉澱思緒與舒緩壓力，並於專注繪製中提升自我覺察與身心平衡。";
             document.getElementById("lightboxTags").innerHTML = item.tags.map(t => 
                 `<span class="text-xs font-medium text-brand bg-brand/10 px-2.5 py-1 rounded-full">${t}</span>`
             ).join("");
